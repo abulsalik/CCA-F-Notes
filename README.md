@@ -1,6 +1,18 @@
 # CCA-F-Notes
 These are my notes and understanding of the material that covers CCA-F Claudes Certified Architect - Foundations exam. This should have definitions and models to help me understand how to make a application with claude efficently so I can hopefully not use too many tokens when building with AI. 
 
+# Exam Structure
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; The exam has 4 sets. The sets are areas of understanding. I will discuss the areas but all the knowledge below will be an accumulation of all the areas of understanding. 
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;There are 4 sets of questions on the exam, on the left of the screen will be a short 2-3 sentence long basic prompt letting you know the setting and type of questions you will be receiving. On the right will be the question itself and 4 multiple choice answers. I took the exam at a center so not with **OnVUE**. The time I was given was *155* minutes which is more than I had expected, *135* minutes. I do not know why I was given more time but I had roughly *10* minutes left by the time I was done answering all the questions and those *10* minutes I used to go back to flagged questions. 
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The exam provides some functionality for you to help you. If you go to a center similar to the one I did then they can provide you with a whiteboard and marker to take notes. I suggest you use this to note down any logic or definitions you have in mind after the exam starts. The exam also provides ~strike through~ (strike through) functionality with a right click of the mouse so you can cross off questions you know are wrong which there are usually two that are easily to single out. A flag tool to go back to and a 'review' button at the bottom left hand side to jump to other questions. A common button to leave comments once the test is finished. You **CANNOT** highlight anything so if you developed the habit like I did of highlighting important information in the question just know that is not possible. 
+
+# OnVUE
+I have not taken this method and dont plan to due to the restrictions. You cannot speak out loud, no hand movements, I believe no lip movements. It tracks your eyes so if you look around it may be marked. Your testing device needs to meet specs. Map out your room. Timing may be exact *135* minutes and no breaks. I was allowed to take breaks in-person at a center with the time continuing to run but no phone access and recheck of on-person (emptying pockets, checking clothing) before walking back into the test area. More downsides to OnVUE so unless in-person is very restricted dont do it. Also no notes or scratch pad like in-person. 
+____
+
+# Notes
 <b>Roles</b>
 - 🤖 App = Manager
 - 🧠 Claude = Consultant
@@ -24,6 +36,7 @@ These above should be kept in mind as I will be using them when I go through and
 - 🤓 confidence = Claude's own rating of certainty
 - input schema = the rules for what a tool accepts, Example: order_id needs to be numerical, customer_id needs to be text
 - 🎟️ confirmation token = a one time token that is generated and is required by the following code or else the call is rejected
+- MCP Server = a server you can connect to or create that links API functionality to your app without you needing to create every connection through code
 
 <b>Concept Vocab</b>
 - fallible = mistakes can happen no matter how good the prompt. The prompt is not the rule
@@ -41,15 +54,17 @@ These above should be kept in mind as I will be using them when I go through and
 - show all results before Claude decides = two different inputs may share the same candidate so Claude should show the user and let the user decide which is to be used and not let it decide on its own
 
 <b>Claude Vocab</b>
-- ⚠️ stop_reason = it is given on each of Claude's response and tells the app why Claude stopped, examples look like: stop_reason: tool_use OR stop_reason: end_turn
-- ➡️ tool_use = it is Claude saying, "Run this tool, call me again when the results"
-- ⬅️ tool_result = it is send by the app to messages which is taken by Claude to use further
-- 🛑 end_turn = it is Claude saying, " I am finished, show this reply to the user"
+- ⚠️ `stop_reason` = it is given on each of Claude's response and tells the app why Claude stopped, examples look like: stop_reason: tool_use OR stop_reason: end_turn
+- ➡️ `tool_use` = it is Claude saying, "Run this tool, call me again when the results"
+- ⬅️ `tool_result` = it is send by the app to messages which is taken by Claude to use further
+- 🛑 `end_turn` = it is Claude saying, " I am finished, show this reply to the user"
 - "role:" = roles given inside the app put into session_id and messages that are passed along to Claude to help it know what it has said and what the app has said. Roles alternate as user then assistant
     - role: 👤 user = often the customer and occasionally the application sending anything to Claude
     - role: 🧠 assistant = always Claude
     - role: 🫵🏼 system = always the developer, specifically their rules
 - max_token = set by developer for how long Claude's response can be. Limits Claude's single response, will cut off response mid-sentence, returns stop_reason: max_tokens
+- `tools` = have a name, a definition, and a input schema
+  - input schema = rules for what a tool can accept, example `customer_id`(req.string) "Required String of text" 
 
 <b>General Rules</b>
 - Claude is stateless, it never sees anything besides what is provided in messages and re-reads conversations as new since it holds no history.
@@ -61,6 +76,9 @@ These above should be kept in mind as I will be using them when I go through and
   - Prompts are for judgement and code is for guarantees.
 - a switch on a tool such as true or false is not a safety mechanism, Claude can call a tool with false.
 - The confirmation Token system shows a impact and generates a one time confirmation token, the impact is reviewed and then the next call is sent, if that call doesn't have the token then the code rejects the call.
+- If there are multiple tools and the majority of them are not used, remove them. The more tools and descriptions Claude needs to search through and decide upon makes it more expensive and less efficient. It is what we call "Analysis Paralysis"
+  - The limiting of tools in a sub-agent is very important.
+  - 
 ___
 ___
 # Example of agentic loop
@@ -215,124 +233,6 @@ The consultant writes a note, `process_refund 4417`, labeled `tool_use`. The man
 | `max_tokens` | Claude ran out of room | Treats the reply as incomplete |
 
 ______________________________________________________________________________________________________________________________________________________________
-
-## <b>Confirmation Token Example</b>
-| Tool | Input | What it returns |
-|---|---|---|
-| `preview_delete_workspace` | `workspace_id` | The impact, plus a one-time `confirmation_token` |
-| `execute_delete_workspace` | `workspace_id`, `confirmation_token` | Deletes, but <b>only</b> if the token is valid |
-
-## Step by step {TBF}
-
-Click each step to open it.
-
-<details>
-<summary><b>Step 1: The user asks</b> "Delete the marketing workspace."</summary>
-
-The manager keeps a drawer for every conversation, labeled with a session_id (7781). He also keeps a rule card: "You are a support agent for Acme. Be brief." That rule card is the system prompt.
-
-> ⚠️ **Watch:** the system prompt is the rule card the manager hands to the consultant: words for Claude. It is not the app or "the system."
-
-</details>
-
-<details>
-<summary><b>Step 2: Dana walks in</b> (Customer)</summary>
-
-"Hi, I'm Dana. Order 4417 hasn't arrived."
-
-</details>
-
-<details>
-<summary><b>Step 3: Manager builds the folder</b> (App)</summary>
-
-He opens drawer 7781 (empty, since it's a new chat), files Dana's message, and hands the consultant a folder:
-
-```
-system:   rule card
-tools:    get_customer, lookup_order, process_refund
-messages:
-  user:   Hi, I'm Dana. Order 4417 hasn't arrived.
-```
-
-> ⚠️ **Watch:** the session_id stays in the manager's office. The consultant never sees the drawer, only the folder.
-
-</details>
-
-<details>
-<summary><b>Step 4: Consultant replies</b> (Claude)</summary>
-
-He says "Let me check that, Dana" and writes a note: look up order 4417. Then he sticks a label on his reply.
-
-`stop_reason: tool_use`
-
-> ⚠️ **Watch:** the consultant asks. He never runs the lookup himself, and he doesn't loop.
-
-</details>
-
-<details>
-<summary><b>Step 5: Manager reads the label</b> (App)</summary>
-
-The label says `tool_use`, so the consultant isn't finished. The manager does NOT relay "Let me check that" and walk out. He runs `lookup_order` himself: shipped Oct 20, held at a hub, new delivery Oct 25.
-
-> ⚠️ **Watch:** `stop_reason` is a label on every reply, read by the app. It isn't a stop command. `tool_use` means "keep going."
-
-</details>
-
-<details>
-<summary><b>Step 6: Manager hands back the full folder</b> (App)</summary>
-
-The consultant remembers nothing from a minute ago, so the folder must hold everything again, now with the result added:
-
-```
-system:   rule card
-messages:
-  user:      Hi, I'm Dana. Order 4417 hasn't arrived.
-  assistant: Let me check that, Dana.
-             [tool_use: lookup_order 4417]
-  user:      [tool_result: shipped Oct 20, held at hub,
-              new delivery Oct 25]
-```
-
-> ⚠️ **Stateless:** every hand-off starts from zero. If the result isn't in the folder, it doesn't exist for the consultant. Note the `tool_result` sits under `user`, because it's the app speaking.
-
-</details>
-
-<details>
-<summary><b>Step 7: Consultant answers</b> (Claude)</summary>
-
-"Your order shipped Oct 20 but was held at a hub. New delivery date: Oct 25."
-
-`stop_reason: end_turn`
-
-> ⚠️ **Watch:** `end_turn` is the label on the reply, not the reply itself. The answer is the text above.
-
-</details>
-
-<details>
-<summary><b>Step 8: Manager closes the turn</b> (App)</summary>
-
-He reads `end_turn`, relays the answer to Dana, and saves the whole exchange in drawer 7781. This turn's loop is over.
-
-</details>
-
-<details>
-<summary><b>Step 9: Dana's next message</b> (Customer → App)</summary>
-
-"Can I just get a refund?" The manager opens drawer 7781 and sends the entire history, plus this new line, in a fresh folder.
-
-> ⚠️ **Watch:** if the manager sent only the new line, the consultant would ask "What's your order number?" The fix is the plumbing, not the rule card.
-
-</details>
-
-<details>
-<summary><b>Step 10: Same loop, new tool</b> (Claude → App)</summary>
-
-The consultant writes a note, `process_refund 4417`, labeled `tool_use`. The manager decides whether to run it (he holds the keys), runs it, and returns the result. The consultant confirms the refund, labeled `end_turn`. The manager relays it to Dana.
-
-`tool_use → end_turn`
-
-</details>
-
 
 
 
